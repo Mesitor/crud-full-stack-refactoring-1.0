@@ -12,12 +12,18 @@ import { studentsAPI } from '../api/studentsAPI.js';
 import { subjectsAPI } from '../api/subjectsAPI.js';
 import { studentsSubjectsAPI } from '../api/studentsSubjectsAPI.js';
 
+// Variables globales para paginación
+let currentPage = 1;
+let totalPages = 1;
+const limit = 5;
+
 document.addEventListener('DOMContentLoaded', () => 
 {
     initSelects();
     setupFormHandler();
     setupCancelHandler();
     loadRelations();
+    setupPaginationControlsBoth();
 });
 
 async function initSelects() 
@@ -90,6 +96,32 @@ function setupCancelHandler()
     });
 }
 
+function setupPaginationControlsBoth() {
+    document.getElementById('prevPage').addEventListener('click', () => 
+    {
+        if (currentPage > 1) 
+        {
+            currentPage--;
+            loadRelations();
+        }
+    });
+
+    document.getElementById('nextPage').addEventListener('click', () => 
+    {
+        if (currentPage < totalPages) 
+        {
+            currentPage++;
+            loadRelations();
+        }
+    });
+
+    document.getElementById('resultsPerPage').addEventListener('change', e => 
+    {
+        currentPage = 1;
+        loadRelations();
+    });
+}
+
 function getFormData() 
 {
     return{
@@ -110,7 +142,9 @@ async function loadRelations()
 {
     try 
     {
-        const relations = await studentsSubjectsAPI.fetchAll();
+        const resPerPage = parseInt(document.getElementById('resultsPerPage').value, 10) || limit;
+        const data = await studentsSubjectsAPI.fetchPaginated(currentPage, resPerPage);
+        console.log(data);
         
         /**
          * DEBUG
@@ -125,12 +159,14 @@ async function loadRelations()
          * o asegurarte de comparar el valor exactamente. 
          * Con el siguiente código se convierten todos los string approved a enteros.
          */
-        relations.forEach(rel => 
+        data.studentsubjects.forEach(rel => 
         {
             rel.approved = Number(rel.approved);
         });
         
-        renderRelationsTable(relations);
+        renderRelationsTable(data.studentsubjects);
+        totalPages = Math.ceil(data.total / resPerPage);
+        document.getElementById('pageInfo').textContent = `Página ${currentPage} de ${totalPages}`;
     } 
     catch (err) 
     {
